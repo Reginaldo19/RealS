@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>RealS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #ff0050;
+            --primary-light: #ff4d7e;
+            --primary-dark: #d40042;
+            --bg-dark: #000;
+            --bg-card: #111;
+            --bg-card-light: #1a1a1a;
+            --text-primary: #fff;
+            --text-secondary: rgba(255,255,255,0.7);
+            --text-muted: rgba(255,255,255,0.5);
+            --border-color: #333;
+            --shadow: 0 4px 12px rgba(0,0,0,0.15);
+            --transition: all 0.3s ease;
+            --live-red: #ff0050;
+            --live-pulse: rgba(255, 0, 80, 0.4);
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: pan-y;
+            line-height: 1.5;
+        }
+
+        .page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .live-page {
+            background: #000;
+            position: relative;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .live-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .live-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .live-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), transparent 20%, transparent 80%, rgba(0,0,0,0.7));
+            pointer-events: none;
+        }
+
+        .live-header {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .live-user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--live-red);
+            object-fit: cover;
+        }
+
+        .live-user-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .live-username {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .live-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+            color: var(--live-red);
+        }
+
+        .live-badge {
+            background: var(--live-red);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .live-viewers {
+            background: rgba(0,0,0,0.6);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .live-actions {
+            position: absolute;
+            right: 15px;
+            bottom: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .live-action-btn {
+            background: none;
+            border: none;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .live-action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .live-action-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            font-size: 20px;
+            transition: var(--transition);
+        }
+
+        .live-action-btn:hover .live-action-icon {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .live-action-count {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .live-comments {
+            position: absolute;
+            left: 15px;
+            bottom: 150px;
+            max-width: 70%;
+            z-index: 10;
+        }
+
+        .live-comment {
+            background: rgba(0,0,0,0.6);
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .live-comment-user {
+            font-weight: 600;
+            color: var(--primary);
+            margin-right: 5px;
+        }
+
+        .live-input-container {
+            position: absolute;
+            bottom: 80px;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            z-index: 10;
+        }
+
+        .live-input {
+            width: 100%;
+            padding: 12px 20px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            color: var(--text-primary);
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .live-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .live-controls {
+            position: absolute;
+            top: 50px;
+            right: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .live-control-btn {
+            background: rgba(0,0,0,0.6);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+
+        .live-control-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .live-stream-page {
+            background: #000;
+            position: relative;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .stream-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .stream-controls {
+            position: absolute;
+            bottom: 100px;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        .stream-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .start-stream-btn {
+            background: var(--live-red);
+            color: white;
+        }
+
+        .start-stream-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .stop-stream-btn {
+            background: #333;
+            color: white;
+        }
+
+        .stop-stream-btn:hover {
+            background: #555;
+        }
+
+        .stream-settings {
+            position: absolute;
+            top: 50px;
+            left: 15px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .stream-title-input {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .stream-title-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .lives-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            padding: 60px 15px;
+        }
+
+        .live-card {
+            aspect-ratio: 9/16;
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .live-card-thumbnail {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition);
+        }
+
+        .live-card:hover .live-card-thumbnail {
+            transform: scale(1.05);
+        }
+
+        .live-card-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+        }
+
+        .live-card-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .live-card-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid var(--live-red);
+            object-fit: cover;
+        }
+
+        .live-card-username {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .live-card-title {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .live-card-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .live-card-badge {
+            background: var(--live-red);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .video-feed {
+            height: 100vh;
+            background: var(--bg-dark);
+            position: relative;
+        }
+
+        .video-item {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+
+        .video-item.active {
+            display: block;
+        }
+
+        .video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            bottom: 80px;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            object-fit: cover;
+        }
+
+        .username {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .follow-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .follow-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .video-caption {
+            margin-bottom: 8px;
+            font-size: 15px;
+            line-height: 1.3;
+        }
+
+        .video-music {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .video-actions {
+            position: absolute;
+            right: 15px;
+            bottom: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .action-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            font-size: 20px;
+            transition: var(--transition);
+        }
+
+        .action-btn:hover .action-icon {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .action-count {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .like-animation {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: var(--primary);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .like-animation.active {
+            animation: likePop 0.8s ease-out;
+        }
+
+        @keyframes likePop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            padding: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .nav-btn.active {
+            color: var(--primary);
+        }
+
+        .nav-btn span {
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .create-btn {
+            background: var(--primary);
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            color: white;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .create-btn:hover {
+            background: var(--primary-light);
+            transform: scale(1.05);
+        }
+
+        .discover-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            padding: 60px 0;
+        }
+
+        .discover-item {
+            aspect-ratio: 9/16;
+            background: var(--bg-card);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .discover-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition);
+        }
+
+        .discover-item:hover .discover-video {
+            transform: scale(1.05);
+        }
+
+        .profile-container {
+            padding: 60px 0;
+            background: var(--bg-dark);
+        }
+
+        .profile-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid var(--primary);
+            margin-bottom: 10px;
+            object-fit: cover;
+        }
+
+        .profile-stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 18px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .profile-videos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            padding: 10px;
+        }
+
+        .profile-video {
+            aspect-ratio: 9/16;
+            background: var(--bg-card);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .profile-video video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition);
+        }
+
+        .profile-video:hover video {
+            transform: scale(1.05);
+        }
+
+        .video-stats {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            right: 5px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.5);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .upload-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            z-index: 2000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .upload-modal.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .upload-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .upload-body {
+            padding: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #555;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(255,0,80,0.05);
+        }
+
+        .upload-preview {
+            width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            display: none;
+            margin-bottom: 15px;
+        }
+
+        .upload-input {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .upload-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .upload-btn:hover:not(:disabled) {
+            background: var(--primary-light);
+        }
+
+        .upload-btn:disabled {
+            background: #555;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .comments-modal {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80%;
+            background: var(--bg-dark);
+            border-radius: 20px 20px 0 0;
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .comments-modal.active {
+            display: flex;
+            transform: translateY(0);
+        }
+
+        .comments-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .comments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .comment-item {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .comment-user {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+
+        .comments-input {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .comment-input {
+            flex: 1;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .comment-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            background: var(--primary);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .send-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-small {
+            font-size: 16px;
+        }
+
+        .icon-medium {
+            font-size: 20px;
+        }
+
+        .icon-large {
+            font-size: 24px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stream-url {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+            word-break: break-all;
+        }
+
+        .live-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #ff0050, #ff8a00);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="feed-page" class="page active">
+        <div class="video-feed" id="videoFeed"></div>
+        <div class="like-animation" id="likeAnimation">
+            <i class="fas fa-heart"></i>
+        </div>
+    </div>
+
+    <div id="discover-page" class="page">
+        <div class="discover-grid" id="discoverGrid"></div>
+    </div>
+
+    <div id="lives-page" class="page">
+        <div class="lives-grid" id="livesGrid"></div>
+    </div>
+
+    <div id="profile-page" class="page">
+        <div class="profile-container">
+            <div class="profile-header">
+                <img id="profileAvatar" class="profile-avatar" src="" alt="Profile">
+                <div class="profile-name" id="profileName">Carregando...</div>
+                <div class="profile-username" id="profileUsername">@usuario</div>
+                <button class="follow-btn" onclick="goLive()" style="margin-top: 10px;">
+                    <i class="fas fa-broadcast-tower"></i> Fazer Live
+                </button>
+            </div>
+            <div class="profile-stats">
+                <div class="stat">
+                    <span class="stat-number" id="postsCount">0</span>
+                    <span class="stat-label">Posts</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="followersCount">0</span>
+                    <span class="stat-label">Seguidores</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="followingCount">0</span>
+                    <span class="stat-label">Seguindo</span>
+                </div>
+            </div>
+            <div class="profile-videos" id="profileVideos"></div>
+        </div>
+    </div>
+
+    <div id="live-stream-page" class="page live-stream-page">
+        <video class="stream-preview" id="streamPreview" muted autoplay playsinline></video>
+        <div class="stream-settings">
+            <input type="text" class="stream-title-input" id="streamTitle" placeholder="Título da live..." maxlength="50">
+            <div style="color: var(--text-muted); font-size: 12px; margin-top: 5px;">
+                <i class="fas fa-eye"></i> <span id="viewersCount">0</span> espectadores
+            </div>
+            <div class="stream-url" id="streamUrl"></div>
+        </div>
+        <div class="stream-controls">
+            <button class="stream-btn start-stream-btn" onclick="startStream()" id="startStreamBtn">
+                <i class="fas fa-broadcast-tower"></i> Iniciar Live
+            </button>
+            <button class="stream-btn stop-stream-btn" onclick="stopStream()" id="stopStreamBtn" style="display: none;">
+                <i class="fas fa-stop"></i> Encerrar
+            </button>
+        </div>
+    </div>
+
+    <div id="live-view-page" class="page live-page">
+        <div class="live-container">
+            <div class="live-placeholder" id="livePlaceholder">
+                <i class="fas fa-broadcast-tower" style="font-size: 80px; margin-bottom: 20px;"></i>
+                <div style="font-size: 18px; font-weight: 600; margin-bottom: 10px;">Transmissão ao Vivo</div>
+                <div style="font-size: 14px; opacity: 0.8;">Carregando transmissão...</div>
+            </div>
+            <img class="live-video" id="liveVideo" style="display: none;">
+            <div class="live-overlay"></div>
+            
+            <div class="live-header">
+                <div class="live-user-info">
+                    <img id="liveUserAvatar" class="live-avatar" src="">
+                    <div class="live-user-details">
+                        <div class="live-username" id="liveUsername">@usuario</div>
+                        <div class="live-status">
+                            <div class="live-badge">LIVE</div>
+                            <div class="live-viewers">
+                                <i class="fas fa-eye"></i> <span id="liveViewersCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="live-actions">
+                <button class="live-action-btn" onclick="toggleLiveLike()">
+                    <div class="live-action-icon">
+                        <i class="far fa-heart" id="liveLikeIcon"></i>
+                    </div>
+                    <div class="live-action-count" id="liveLikesCount">0</div>
+                </button>
+                <button class="live-action-btn" onclick="shareLive()">
+                    <div class="live-action-icon">
+                        <i class="fas fa-share"></i>
+                    </div>
+                    <div class="live-action-count" id="liveSharesCount">0</div>
+                </button>
+            </div>
+
+            <div class="live-comments" id="liveComments"></div>
+
+            <div class="live-input-container">
+                <input type="text" class="live-input" id="liveCommentInput" placeholder="Enviar comentário...">
+            </div>
+
+            <div class="live-controls">
+                <button class="live-control-btn" onclick="exitLive()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="switchPage('feed')">
+            <i class="fas fa-home icon-medium"></i>
+            <span>Início</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('discover')">
+            <i class="fas fa-search icon-medium"></i>
+            <span>Descobrir</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('lives')">
+            <i class="fas fa-broadcast-tower icon-medium"></i>
+            <span>Lives</span>
+        </button>
+        <button class="create-btn" onclick="showUploadModal()">
+            <i class="fas fa-plus"></i>
+        </button>
+        <button class="nav-btn" onclick="switchPage('profile')">
+            <i class="fas fa-user icon-medium"></i>
+            <span>Perfil</span>
+        </button>
+    </nav>
+
+    <div class="upload-modal" id="uploadModal">
+        <div class="upload-header">
+            <button onclick="hideUploadModal()" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">
+                <i class="fas fa-times"></i>
+            </button>
+            <div style="font-weight:600;">Novo Vídeo</div>
+            <div style="width:24px;"></div>
+        </div>
+        <div class="upload-body">
+            <div class="upload-area" onclick="document.getElementById('videoFile').click()">
+                <div style="font-size:48px; color:#555; margin-bottom:15px;">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div style="font-weight:600; margin-bottom:5px;">Selecionar Vídeo</div>
+                <div style="color:#777; font-size:14px;">Toque para selecionar um vídeo</div>
+                <input type="file" id="videoFile" accept="video/*" class="hidden">
+            </div>
+            <video id="videoPreview" class="upload-preview" controls></video>
+            <input type="text" class="upload-input" id="videoCaption" placeholder="Legenda...">
+            <input type="text" class="upload-input" id="videoMusic" placeholder="Música...">
+            <button class="upload-btn" id="uploadBtn" disabled onclick="uploadVideo()">Publicar</button>
+        </div>
+    </div>
+
+    <div class="comments-modal" id="commentsModal">
+        <div class="comments-header">
+            Comentários
+            <button onclick="hideComments()" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; cursor:pointer;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="comments-list" id="commentsList"></div>
+        <div class="comments-input">
+            <input type="text" class="comment-input" id="commentInput" placeholder="Adicione um comentário...">
+            <button class="send-btn" onclick="postComment()">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyABCytB_pxb4cfUCBSYO4jiFBnghgAyZ9M",
+            authDomain: "reals-ao.firebaseapp.com",
+            databaseURL: "https://reals-ao-default-rtdb.firebaseio.com",
+            projectId: "reals-ao",
+            storageBucket: "reals-ao.firebasestorage.app",
+            messagingSenderId: "39232185795",
+            appId: "1:39232185795:web:b665b8f7e5be11c2340976"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        let currentUser = null;
+        let currentUserData = null;
+        let currentVideos = [];
+        let currentVideoIndex = 0;
+        let videoPlayers = {};
+        let currentVideoForComments = null;
+        
+        let currentStream = null;
+        let currentLiveId = null;
+        let isStreaming = false;
+        let streamInterval = null;
+        let currentWatchingLive = null;
+        let frameInterval = null;
+        let lastFrameTime = 0;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            initializeTouchEvents();
+            initializeLiveFeatures();
+            initializeUploadEvents();
+        });
+
+        function checkAuth() {
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    currentUser = user;
+                    loadUserData();
+                    loadVideos();
+                    loadDiscoverContent();
+                    loadProfileVideos();
+                    loadLiveStreams();
+                } else {
+                    window.location.href = 'index.html';
+                }
+            });
+        }
+
+        function initializeUploadEvents() {
+            document.getElementById('videoFile').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                if (!file.type.startsWith('video/')) {
+                    alert('Selecione um arquivo de vídeo.');
+                    return;
+                }
+                
+                if (file.size > 50 * 1024 * 1024) {
+                    alert('Vídeo muito grande (máx. 50MB).');
+                    return;
+                }
+                
+                const preview = document.getElementById('videoPreview');
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = 'block';
+                document.getElementById('uploadBtn').disabled = false;
+            });
+        }
+
+        function initializeLiveFeatures() {
+            document.getElementById('liveCommentInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendLiveComment();
+                }
+            });
+        }
+
+        function goLive() {
+            switchPage('live-stream');
+            initializeStream();
+        }
+
+        async function initializeStream() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 720 },
+                        height: { ideal: 1280 },
+                        frameRate: { ideal: 30 }
+                    },
+                    audio: true
+                });
+                
+                currentStream = stream;
+                const preview = document.getElementById('streamPreview');
+                preview.srcObject = stream;
+                
+                preview.play().catch(e => {
+                    console.log('Auto-play prevented:', e);
+                });
+                
+            } catch (error) {
+                console.error('Error accessing media devices:', error);
+                alert('Erro ao acessar câmera e microfone. Verifique as permissões.');
+            }
+        }
+
+        function startStream() {
+            if (!currentStream) {
+                alert('Erro: Stream não inicializada');
+                return;
+            }
+
+            const streamTitle = document.getElementById('streamTitle').value.trim() || 'Live sem título';
+            
+            currentLiveId = database.ref('lives').push().key;
+            const liveRef = database.ref('lives/' + currentLiveId);
+            
+            document.getElementById('streamUrl').textContent = 'Live ID: ' + currentLiveId;
+            
+            const liveData = {
+                id: currentLiveId,
+                userId: currentUser.uid,
+                username: currentUserData.username,
+                displayName: currentUserData.displayName,
+                userProfilePic: currentUserData.profilePic,
+                title: streamTitle,
+                timestamp: Date.now(),
+                isLive: true,
+                viewersCount: 0,
+                likesCount: 0,
+                sharesCount: 0,
+                commentsCount: 0
+            };
+            
+            liveRef.set(liveData);
+            
+            startStreamingData();
+            startFrameBroadcast();
+            
+            document.getElementById('startStreamBtn').style.display = 'none';
+            document.getElementById('stopStreamBtn').style.display = 'flex';
+            isStreaming = true;
+            
+            listenForViewers();
+            listenForLiveInteractions();
+        }
+
+        function startFrameBroadcast() {
+            const streamDataRef = database.ref('streamData/' + currentLiveId);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const video = document.getElementById('streamPreview');
+            
+            canvas.width = 360;
+            canvas.height = 640;
+            
+            frameInterval = setInterval(() => {
+                if (!isStreaming) return;
+                
+                try {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    
+                    const imageData = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    streamDataRef.set({
+                        frame: imageData,
+                        timestamp: Date.now()
+                    }).catch(error => {
+                        console.log('Frame upload error:', error);
+                    });
+                } catch (error) {
+                    console.log('Frame capture error:', error);
+                }
+            }, 1000);
+        }
+
+        function watchStream(liveId) {
+            const streamDataRef = database.ref('streamData/' + liveId);
+            const liveVideo = document.getElementById('liveVideo');
+            const livePlaceholder = document.getElementById('livePlaceholder');
+            
+            streamDataRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data && data.frame) {
+                    // Só atualiza se for um frame novo (evita flickering)
+                    if (data.timestamp > lastFrameTime) {
+                        lastFrameTime = data.timestamp;
+                        
+                        // Esconde placeholder e mostra a imagem
+                        livePlaceholder.style.display = 'none';
+                        liveVideo.style.display = 'block';
+                        
+                        // Atualiza a fonte da imagem
+                        liveVideo.src = data.frame;
+                        
+                        // Força o redimensionamento da imagem
+                        liveVideo.onload = function() {
+                            this.style.width = '100%';
+                            this.style.height = '100%';
+                            this.style.objectFit = 'cover';
+                        };
+                    }
+                }
+            });
+        }
+
+        function startStreamingData() {
+            streamInterval = setInterval(() => {
+                if (isStreaming && currentLiveId) {
+                    database.ref('lives/' + currentLiveId + '/lastUpdate').set(Date.now());
+                }
+            }, 5000);
+        }
+
+        function stopStream() {
+            if (currentLiveId) {
+                database.ref('lives/' + currentLiveId).update({
+                    isLive: false,
+                    endTime: Date.now()
+                });
+                database.ref('streamData/' + currentLiveId).remove();
+                database.ref('liveViewers/' + currentLiveId).remove();
+                database.ref('liveComments/' + currentLiveId).remove();
+                database.ref('liveLikes/' + currentLiveId).remove();
+            }
+            
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            
+            if (streamInterval) {
+                clearInterval(streamInterval);
+                streamInterval = null;
+            }
+            
+            if (frameInterval) {
+                clearInterval(frameInterval);
+                frameInterval = null;
+            }
+            
+            isStreaming = false;
+            switchPage('profile');
+        }
+
+        function listenForViewers() {
+            if (!currentLiveId) return;
+            
+            const viewersRef = database.ref('liveViewers/' + currentLiveId);
+            
+            viewersRef.child(currentUser.uid).set({
+                joinedAt: Date.now(),
+                username: currentUserData.username
+            });
+            
+            viewersRef.on('value', (snapshot) => {
+                const viewersCount = snapshot.numChildren();
+                document.getElementById('viewersCount').textContent = viewersCount;
+                database.ref('lives/' + currentLiveId + '/viewersCount').set(viewersCount);
+            });
+        }
+
+        function listenForLiveInteractions() {
+            if (!currentLiveId) return;
+            
+            database.ref('liveComments/' + currentLiveId).on('child_added', (snapshot) => {
+                const comment = snapshot.val();
+                displayLiveComment(comment);
+            });
+            
+            database.ref('liveLikes/' + currentLiveId).on('value', (snapshot) => {
+                const likesCount = snapshot.numChildren();
+                document.getElementById('liveLikesCount').textContent = likesCount;
+                database.ref('lives/' + currentLiveId + '/likesCount').set(likesCount);
+            });
+        }
+
+        function loadLiveStreams() {
+            database.ref('lives').orderByChild('isLive').equalTo(true).on('value', (snapshot) => {
+                const livesGrid = document.getElementById('livesGrid');
+                livesGrid.innerHTML = '';
+                
+                if (!snapshot.exists()) {
+                    livesGrid.innerHTML = `
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
+                            <i class="fas fa-broadcast-tower" style="font-size: 48px; margin-bottom: 15px;"></i>
+                            <div>Nenhuma live no momento</div>
+                            <button class="follow-btn" onclick="goLive()" style="margin-top: 15px;">
+                                <i class="fas fa-broadcast-tower"></i> Iniciar Primeira Live
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                snapshot.forEach((child) => {
+                    const live = child.val();
+                    const liveCard = createLiveCard(live);
+                    livesGrid.appendChild(liveCard);
+                });
+            });
+        }
+
+        function createLiveCard(live) {
+            const card = document.createElement('div');
+            card.className = 'live-card';
+            card.onclick = () => joinLive(live.id);
+            
+            card.innerHTML = `
+                <div style="width:100%; height:100%; background: linear-gradient(45deg, #ff0050, #ff8a00); display:flex; align-items:center; justify-content:center; position:relative;">
+                    <div class="live-card-badge" style="position:absolute; top:10px; left:10px;">LIVE</div>
+                    <div style="text-align:center; color:white;">
+                        <i class="fas fa-broadcast-tower" style="font-size: 40px; margin-bottom: 10px;"></i>
+                        <div style="font-weight:600; font-size:16px;">${live.title}</div>
+                    </div>
+                </div>
+                <div class="live-card-overlay">
+                    <div class="live-card-user">
+                        <img src="${live.userProfilePic || 'https://ui-avatars.com/api/?name=User&background=ff0050&color=fff'}" 
+                             class="live-card-avatar" alt="${live.username}">
+                        <div class="live-card-username">@${live.username}</div>
+                    </div>
+                    <div class="live-card-title">${live.title}</div>
+                    <div class="live-card-stats">
+                        <span><i class="fas fa-eye"></i> ${live.viewersCount || 0}</span>
+                        <span><i class="fas fa-heart"></i> ${live.likesCount || 0}</span>
+                    </div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function joinLive(liveId) {
+            currentWatchingLive = liveId;
+            const liveRef = database.ref('lives/' + liveId);
+            
+            liveRef.once('value').then((snapshot) => {
+                const live = snapshot.val();
+                if (!live || !live.isLive) {
+                    alert('Esta live não está mais disponível');
+                    return;
+                }
+                
+                document.getElementById('liveUserAvatar').src = live.userProfilePic || 'https://ui-avatars.com/api/?name=User&background=ff0050&color=fff';
+                document.getElementById('liveUsername').textContent = '@' + live.username;
+                document.getElementById('liveViewersCount').textContent = live.viewersCount || 0;
+                document.getElementById('liveLikesCount').textContent = live.likesCount || 0;
+                document.getElementById('liveSharesCount').textContent = live.sharesCount || 0;
+                
+                database.ref('liveViewers/' + liveId + '/' + currentUser.uid).set({
+                    joinedAt: Date.now(),
+                    username: currentUserData.username
+                });
+                
+                listenToLiveStream(liveId);
+                watchStream(liveId);
+                switchPage('live-view');
+            });
+        }
+
+        function listenToLiveStream(liveId) {
+            database.ref('lives/' + liveId + '/viewersCount').on('value', (snapshot) => {
+                document.getElementById('liveViewersCount').textContent = snapshot.val() || 0;
+            });
+            
+            database.ref('lives/' + liveId + '/likesCount').on('value', (snapshot) => {
+                document.getElementById('liveLikesCount').textContent = snapshot.val() || 0;
+            });
+            
+            database.ref('liveComments/' + liveId).on('child_added', (snapshot) => {
+                const comment = snapshot.val();
+                displayLiveComment(comment);
+            });
+            
+            database.ref('liveLikes/' + liveId + '/' + currentUser.uid).once('value').then((snapshot) => {
+                if (snapshot.exists()) {
+                    document.getElementById('liveLikeIcon').className = 'fas fa-heart';
+                }
+            });
+        }
+
+        function displayLiveComment(comment) {
+            const commentsContainer = document.getElementById('liveComments');
+            const commentElement = document.createElement('div');
+            commentElement.className = 'live-comment';
+            commentElement.innerHTML = `
+                <span class="live-comment-user">@${comment.username}:</span>
+                <span class="live-comment-text">${comment.text}</span>
+            `;
+            
+            commentsContainer.appendChild(commentElement);
+            
+            setTimeout(() => {
+                if (commentElement.parentNode) {
+                    commentElement.remove();
+                }
+            }, 10000);
+            
+            commentsContainer.scrollTop = commentsContainer.scrollHeight;
+        }
+
+        function sendLiveComment() {
+            const input = document.getElementById('liveCommentInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentWatchingLive) return;
+            
+            const commentRef = database.ref('liveComments/' + currentWatchingLive).push();
+            commentRef.set({
+                id: commentRef.key,
+                userId: currentUser.uid,
+                username: currentUserData.username,
+                text: text,
+                timestamp: Date.now()
+            });
+            
+            database.ref('lives/' + currentWatchingLive + '/commentsCount').transaction(count => (count || 0) + 1);
+            input.value = '';
+        }
+
+        function toggleLiveLike() {
+            if (!currentWatchingLive) return;
+            
+            const likeRef = database.ref('liveLikes/' + currentWatchingLive + '/' + currentUser.uid);
+            
+            likeRef.once('value').then((snapshot) => {
+                if (snapshot.exists()) {
+                    likeRef.remove();
+                    document.getElementById('liveLikeIcon').className = 'far fa-heart';
+                } else {
+                    likeRef.set({
+                        timestamp: Date.now(),
+                        username: currentUserData.username
+                    });
+                    document.getElementById('liveLikeIcon').className = 'fas fa-heart';
+                }
+            });
+        }
+
+        function shareLive() {
+            if (!currentWatchingLive) return;
+            
+            database.ref('lives/' + currentWatchingLive + '/sharesCount').transaction(count => (count || 0) + 1);
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Live no RealS',
+                    text: 'Assista esta live no RealS!',
+                    url: window.location.origin + '?live=' + currentWatchingLive
+                });
+            } else {
+                alert('Live compartilhada!');
+            }
+        }
+
+        function exitLive() {
+            if (currentWatchingLive) {
+                database.ref('liveViewers/' + currentWatchingLive + '/' + currentUser.uid).remove();
+                database.ref('streamData/' + currentWatchingLive).off();
+                currentWatchingLive = null;
+            }
+            
+            // Reseta a interface da live
+            document.getElementById('livePlaceholder').style.display = 'flex';
+            document.getElementById('liveVideo').style.display = 'none';
+            document.getElementById('liveVideo').src = '';
+            
+            switchPage('lives');
+        }
+
+        // ... (resto das funções permanecem iguais)
+        // loadUserData, createUserData, updateProfilePage, loadUserStats, etc.
+
+        function loadUserData() {
+            const userRef = database.ref('users/' + currentUser.uid);
+            userRef.on('value', (snapshot) => {
+                currentUserData = snapshot.val();
+                if (currentUserData) {
+                    updateProfilePage();
+                } else {
+                    createUserData();
+                }
+            });
+        }
+
+        function createUserData() {
+            const userRef = database.ref('users/' + currentUser.uid);
+            const userData = {
+                uid: currentUser.uid,
+                email: currentUser.email,
+                displayName: currentUser.displayName || 'Usuário',
+                username: currentUser.email.split('@')[0] || 'usuario',
+                profilePic: currentUser.photoURL || 'https://ui-avatars.com/api/?name=User&background=ff0050&color=fff',
+                createdAt: Date.now()
+            };
+            
+            userRef.set(userData);
+            currentUserData = userData;
+            updateProfilePage();
+        }
+
+        function updateProfilePage() {
+            document.getElementById('profileAvatar').src = currentUserData.profilePic || 'https://ui-avatars.com/api/?name=User&background=ff0050&color=fff';
+            document.getElementById('profileName').textContent = currentUserData.displayName || 'Usuário';
+            document.getElementById('profileUsername').textContent = '@' + (currentUserData.username || 'usuario');
+            
+            loadUserStats();
+        }
+
+        function loadUserStats() {
+            database.ref('videos').orderByChild('userId').equalTo(currentUser.uid)
+                .once('value').then(snapshot => {
+                    document.getElementById('postsCount').textContent = snapshot.numChildren();
+                });
+
+            database.ref('followers/' + currentUser.uid)
+                .once('value').then(snapshot => {
+                    document.getElementById('followersCount').textContent = snapshot.numChildren();
+                });
+
+            database.ref('following/' + currentUser.uid)
+                .once('value').then(snapshot => {
+                    document.getElementById('followingCount').textContent = snapshot.numChildren();
+                });
+        }
+
+        function loadVideos() {
+            database.ref('videos').orderByChild('timestamp').on('value', (snapshot) => {
+                currentVideos = [];
+                snapshot.forEach((child) => {
+                    const video = child.val();
+                    video.id = child.key;
+                    currentVideos.unshift(video);
+                });
+                renderVideos();
+            });
+        }
+
+        function loadProfileVideos() {
+            database.ref('videos').orderByChild('userId').equalTo(currentUser.uid).on('value', (snapshot) => {
+                const profileVideos = document.getElementById('profileVideos');
+                profileVideos.innerHTML = '';
+                
+                snapshot.forEach((child) => {
+                    const video = child.val();
+                    const videoElement = createProfileVideoElement(video);
+                    profileVideos.appendChild(videoElement);
+                });
+            });
+        }
+
+        function createProfileVideoElement(video) {
+            const div = document.createElement('div');
+            div.className = 'profile-video';
+            div.innerHTML = `
+                <video loop muted playsinline>
+                    <source src="${video.videoData}" type="video/mp4">
+                </video>
+                <div class="video-stats">
+                    <span><i class="fas fa-heart icon-small"></i> ${video.likesCount || 0}</span>
+                    <span><i class="fas fa-eye icon-small"></i> ${video.viewsCount || 0}</span>
+                </div>
+            `;
+            return div;
+        }
+
+        function renderVideos() {
+            const videoFeed = document.getElementById('videoFeed');
+            videoFeed.innerHTML = '';
+            videoPlayers = {};
+
+            currentVideos.forEach((video, index) => {
+                const videoElement = createVideoElement(video, index);
+                videoFeed.appendChild(videoElement);
+            });
+
+            if (currentVideos.length > 0) {
+                showVideo(currentVideoIndex);
+            }
+        }
+
+        function createVideoElement(video, index) {
+            const div = document.createElement('div');
+            div.className = `video-item ${index === 0 ? 'active' : ''}`;
+            div.id = `video-${index}`;
+            
+            const isLiked = video.likes && video.likes[currentUser.uid];
+            
+            div.innerHTML = `
+                <video class="video-player" loop preload="auto" playsinline>
+                    <source src="${video.videoData}" type="video/mp4">
+                </video>
+                <div class="video-overlay">
+                    <div class="user-info">
+                        <img src="${video.userProfilePic || 'https://ui-avatars.com/api/?name=User&background=ff0050&color=fff'}" class="user-avatar">
+                        <div>
+                            <div class="username">@${video.username}</div>
+                        </div>
+                        ${video.userId !== currentUser.uid ? 
+                            `<button class="follow-btn" onclick="toggleFollow('${video.userId}', event)">Seguir</button>` : ''
+                        }
+                    </div>
+                    <div class="video-caption">${video.caption || ''}</div>
+                    <div class="video-music">
+                        <i class="fas fa-music icon-small"></i> ${video.music || 'Som Original'}
+                    </div>
+                </div>
+                <div class="video-actions">
+                    <button class="action-btn" onclick="toggleLike('${video.id}', event)">
+                        <div class="action-icon">
+                            <i class="${isLiked ? 'fas' : 'far'} fa-heart"></i>
+                        </div>
+                        <div class="action-count">${video.likesCount || 0}</div>
+                    </button>
+                    <button class="action-btn" onclick="showComments('${video.id}', event)">
+                        <div class="action-icon">
+                            <i class="far fa-comment"></i>
+                        </div>
+                        <div class="action-count">${video.commentsCount || 0}</div>
+                    </button>
+                    <button class="action-btn" onclick="shareVideo('${video.id}', event)">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">${video.sharesCount || 0}</div>
+                    </button>
+                </div>
+            `;
+
+            const videoPlayer = div.querySelector('.video-player');
+            videoPlayers[video.id] = videoPlayer;
+
+            return div;
+        }
+
+        function showVideo(index) {
+            Object.values(videoPlayers).forEach(player => {
+                player.pause();
+            });
+
+            document.querySelectorAll('.video-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            const currentVideo = document.getElementById(`video-${index}`);
+            if (currentVideo) {
+                currentVideo.classList.add('active');
+                const videoId = currentVideos[index].id;
+                const videoPlayer = videoPlayers[videoId];
+                
+                if (videoPlayer) {
+                    videoPlayer.play().catch(e => {
+                        console.log('Auto-play prevented:', e);
+                    });
+                    
+                    registerView(videoId);
+                }
+            }
+        }
+
+        function initializeTouchEvents() {
+            let startY = 0;
+            let startTime = 0;
+            let lastTap = 0;
+
+            document.getElementById('videoFeed').addEventListener('touchstart', (e) => {
+                startY = e.touches[0].clientY;
+                startTime = Date.now();
+                
+                const currentTime = Date.now();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 300 && tapLength > 0) {
+                    const currentVideoId = currentVideos[currentVideoIndex]?.id;
+                    if (currentVideoId) {
+                        handleDoubleTap(currentVideoId);
+                    }
+                    lastTap = 0;
+                } else {
+                    lastTap = currentTime;
+                }
+            });
+
+            document.getElementById('videoFeed').addEventListener('touchend', (e) => {
+                const endY = e.changedTouches[0].clientY;
+                const endTime = Date.now();
+                const diffY = Math.abs(startY - endY);
+                const diffTime = endTime - startTime;
+
+                if (diffTime < 300 && diffY < 10) {
+                    const currentVideoId = currentVideos[currentVideoIndex]?.id;
+                    if (currentVideoId) {
+                        togglePlayPause(currentVideoId);
+                    }
+                }
+
+                if (diffTime < 300 && diffY > 50) {
+                    if (startY > endY) {
+                        navigateToVideo(currentVideoIndex + 1);
+                    } else {
+                        navigateToVideo(currentVideoIndex - 1);
+                    }
+                }
+            });
+        }
+
+        function togglePlayPause(videoId) {
+            const videoPlayer = videoPlayers[videoId];
+            if (videoPlayer) {
+                if (videoPlayer.paused) {
+                    videoPlayer.play();
+                } else {
+                    videoPlayer.pause();
+                }
+            }
+        }
+
+        function handleDoubleTap(videoId) {
+            toggleLike(videoId);
+            showLikeAnimation();
+        }
+
+        function showLikeAnimation() {
+            const animation = document.getElementById('likeAnimation');
+            animation.classList.add('active');
+            setTimeout(() => {
+                animation.classList.remove('active');
+            }, 800);
+        }
+
+        function toggleLike(videoId, event) {
+            if (event) event.stopPropagation();
+            
+            const videoRef = database.ref('videos/' + videoId);
+            const likesRef = database.ref('videos/' + videoId + '/likes/' + currentUser.uid);
+            
+            likesRef.once('value').then(snapshot => {
+                if (snapshot.exists()) {
+                    likesRef.remove();
+                    videoRef.child('likesCount').transaction(count => (count || 1) - 1);
+                } else {
+                    likesRef.set(true);
+                    videoRef.child('likesCount').transaction(count => (count || 0) + 1);
+                }
+            });
+        }
+
+        function registerView(videoId) {
+            const viewRef = database.ref('videos/' + videoId + '/views/' + currentUser.uid);
+            viewRef.once('value').then(snapshot => {
+                if (!snapshot.exists()) {
+                    viewRef.set(true);
+                    database.ref('videos/' + videoId + '/viewsCount').transaction(count => (count || 0) + 1);
+                }
+            });
+        }
+
+        function navigateToVideo(index) {
+            if (index >= 0 && index < currentVideos.length) {
+                currentVideoIndex = index;
+                showVideo(currentVideoIndex);
+            }
+        }
+
+        function toggleFollow(userId, event) {
+            if (event) event.stopPropagation();
+            
+            const followRef = database.ref('following/' + currentUser.uid + '/' + userId);
+            const followerRef = database.ref('followers/' + userId + '/' + currentUser.uid);
+            
+            followRef.once('value').then(snapshot => {
+                if (snapshot.exists()) {
+                    followRef.remove();
+                    followerRef.remove();
+                } else {
+                    followRef.set(true);
+                    followerRef.set(true);
+                }
+            });
+        }
+
+        function showComments(videoId, event) {
+            if (event) event.stopPropagation();
+            currentVideoForComments = videoId;
+            loadComments(videoId);
+            document.getElementById('commentsModal').classList.add('active');
+        }
+
+        function loadComments(videoId) {
+            database.ref('comments/' + videoId).orderByChild('timestamp').on('value', (snapshot) => {
+                const commentsList = document.getElementById('commentsList');
+                commentsList.innerHTML = '';
+                
+                if (!snapshot.exists()) {
+                    commentsList.innerHTML = '<div style="text-align:center; color:#777; padding:20px;">Nenhum comentário</div>';
+                    return;
+                }
+                
+                snapshot.forEach((child) => {
+                    const comment = child.val();
+                    const commentElement = document.createElement('div');
+                    commentElement.className = 'comment-item';
+                    commentElement.innerHTML = `
+                        <div class="comment-user">@${comment.username}</div>
+                        <div class="comment-text">${comment.text}</div>
+                    `;
+                    commentsList.appendChild(commentElement);
+                });
+            });
+        }
+
+        function postComment() {
+            const input = document.getElementById('commentInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentVideoForComments) return;
+            
+            const commentRef = database.ref('comments/' + currentVideoForComments).push();
+            const videoRef = database.ref('videos/' + currentVideoForComments);
+            
+            commentRef.set({
+                id: commentRef.key,
+                userId: currentUser.uid,
+                username: currentUserData.username,
+                text: text,
+                timestamp: Date.now()
+            });
+            
+            videoRef.child('commentsCount').transaction(count => (count || 0) + 1);
+            input.value = '';
+        }
+
+        function shareVideo(videoId, event) {
+            if (event) event.stopPropagation();
+            
+            database.ref('videos/' + videoId + '/sharesCount').transaction(count => (count || 0) + 1);
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'RealS Video',
+                    text: 'Confira este vídeo no RealS!',
+                    url: window.location.href
+                });
+            } else {
+                alert('Vídeo compartilhado!');
+            }
+        }
+
+        function loadDiscoverContent() {
+            database.ref('videos').orderByChild('timestamp').limitToLast(30).on('value', (snapshot) => {
+                const discoverGrid = document.getElementById('discoverGrid');
+                discoverGrid.innerHTML = '';
+                
+                snapshot.forEach((child) => {
+                    const video = child.val();
+                    const item = document.createElement('div');
+                    item.className = 'discover-item';
+                    item.innerHTML = `
+                        <video class="discover-video" loop muted playsinline>
+                            <source src="${video.videoData}" type="video/mp4">
+                        </video>
+                        <div style="position:absolute; bottom:8px; left:8px; font-size:12px; font-weight:600;">@${video.username}</div>
+                    `;
+                    
+                    const videoEl = item.querySelector('.discover-video');
+                    item.addEventListener('mouseenter', () => videoEl.play());
+                    item.addEventListener('mouseleave', () => {
+                        videoEl.pause();
+                        videoEl.currentTime = 0;
+                    });
+                    
+                    item.addEventListener('click', () => {
+                        switchPage('feed');
+                        const index = currentVideos.findIndex(v => v.id === video.id);
+                        if (index !== -1) {
+                            currentVideoIndex = index;
+                            showVideo(currentVideoIndex);
+                        }
+                    });
+                    
+                    discoverGrid.appendChild(item);
+                });
+            });
+        }
+
+        function switchPage(page) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(page + '-page').classList.add('active');
+            
+            if (page !== 'feed') {
+                Object.values(videoPlayers).forEach(player => player.pause());
+            } else if (currentVideos.length > 0) {
+                showVideo(currentVideoIndex);
+            }
+        }
+
+        function showUploadModal() {
+            document.getElementById('uploadModal').classList.add('active');
+        }
+
+        function hideUploadModal() {
+            document.getElementById('uploadModal').classList.remove('active');
+            resetUploadForm();
+        }
+
+        function hideComments() {
+            document.getElementById('commentsModal').classList.remove('active');
+        }
+
+        function uploadVideo() {
+            const fileInput = document.getElementById('videoFile');
+            const caption = document.getElementById('videoCaption').value.trim();
+            const music = document.getElementById('videoMusic').value.trim();
+            
+            if (!fileInput.files[0] || !caption) return;
+            
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                let videoData = e.target.result;
+                
+                if (videoData.length > 5000000) {
+                    videoData = "data:video/mp4;base64,VIDEO_TOO_LARGE";
+                }
+                
+                const videoRef = database.ref('videos').push();
+                videoRef.set({
+                    id: videoRef.key,
+                    userId: currentUser.uid,
+                    displayName: currentUserData.displayName,
+                    username: currentUserData.username,
+                    userProfilePic: currentUserData.profilePic,
+                    videoData: videoData,
+                    caption: caption,
+                    music: music || 'Som Original',
+                    timestamp: Date.now(),
+                    likesCount: 0,
+                    commentsCount: 0,
+                    sharesCount: 0,
+                    viewsCount: 0
+                }).then(() => {
+                    hideUploadModal();
+                    switchPage('feed');
+                    alert('Vídeo publicado com sucesso!');
+                }).catch(error => {
+                    console.error('Error uploading video:', error);
+                    alert('Erro ao publicar vídeo. Tente novamente.');
+                });
+            };
+            
+            reader.onerror = function() {
+                alert('Erro ao ler o arquivo de vídeo.');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function resetUploadForm() {
+            document.getElementById('videoFile').value = '';
+            document.getElementById('videoPreview').style.display = 'none';
+            document.getElementById('videoCaption').value = '';
+            document.getElementById('videoMusic').value = '';
+            document.getElementById('uploadBtn').disabled = true;
+        }
+
+        document.getElementById('commentInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                postComment();
+            }
+        });
+    </script>
+</body>
+</html>
